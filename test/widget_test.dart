@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_cash_mobile/app.dart';
 
 void main() {
-  testWidgets('Bank entry page shows Smart Cash banking onboarding options', (
+  testWidgets('Bank entry page shows clean Navy & Gold login screen', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const App());
@@ -10,8 +10,9 @@ void main() {
 
     expect(find.text('BANCO SMART'), findsOneWidget);
     expect(find.text('Smart Cash'), findsOneWidget);
-    expect(find.text('Ativar Conta FAE (1.º Acesso)'), findsOneWidget);
-    expect(find.text('Agente de Suporte'), findsOneWidget);
-    expect(find.text('Aprovar com OTP'), findsOneWidget);
+    expect(find.text('Entrar na sua Conta'), findsOneWidget);
+    expect(find.text('1.º Acesso — Ativar Conta FAE (SCVD)'), findsOneWidget);
+    expect(find.text('Modo Agente'), findsOneWidget);
+    expect(find.text('Aprovar OTP'), findsOneWidget);
   });
 }

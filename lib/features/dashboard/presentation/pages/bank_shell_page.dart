@@ -93,27 +93,27 @@ class _BankShellPageState extends State<BankShellPage> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: _tabIndex,
             backgroundColor: Colors.white,
-            indicatorColor: AppTheme.primaryCrimson.withValues(alpha: 0.14),
+            indicatorColor: AppTheme.gold.withValues(alpha: 0.22),
             onDestinationSelected: (i) => setState(() => _tabIndex = i),
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded, color: AppTheme.primaryCrimson),
+                selectedIcon: Icon(Icons.home_rounded, color: AppTheme.primaryNavy),
                 label: 'Início',
               ),
               NavigationDestination(
                 icon: Icon(Icons.calculate_outlined),
-                selectedIcon: Icon(Icons.calculate_rounded, color: AppTheme.primaryCrimson),
+                selectedIcon: Icon(Icons.calculate_rounded, color: AppTheme.primaryNavy),
                 label: 'Crédito',
               ),
               NavigationDestination(
                 icon: Icon(Icons.verified_user_outlined),
-                selectedIcon: Icon(Icons.verified_user_rounded, color: AppTheme.primaryCrimson),
+                selectedIcon: Icon(Icons.verified_user_rounded, color: AppTheme.primaryNavy),
                 label: 'Aprovações',
               ),
               NavigationDestination(
                 icon: Icon(Icons.grid_view_outlined),
-                selectedIcon: Icon(Icons.grid_view_rounded, color: AppTheme.primaryCrimson),
+                selectedIcon: Icon(Icons.grid_view_rounded, color: AppTheme.primaryNavy),
                 label: 'Mais',
               ),
             ],
@@ -138,7 +138,7 @@ class _BankShellPageState extends State<BankShellPage> {
             padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 14, 16, 26),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppTheme.deepCrimson, AppTheme.primaryCrimson, AppTheme.vibrantRose],
+                colors: [AppTheme.deepNavy, AppTheme.primaryNavy, AppTheme.royalNavy],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -167,7 +167,7 @@ class _BankShellPageState extends State<BankShellPage> {
                         children: [
                           const Text(
                             'BANCO SMART • SMART CASH',
-                            style: TextStyle(color: Color(0xFFFFD6E5), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                            style: TextStyle(color: AppTheme.gold, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1),
                           ),
                           Text(
                             'Olá, $firstName',
@@ -195,9 +195,9 @@ class _BankShellPageState extends State<BankShellPage> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: Colors.white.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                    border: Border.all(color: AppTheme.gold.withValues(alpha: 0.55)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,17 +207,17 @@ class _BankShellPageState extends State<BankShellPage> {
                         children: [
                           const Text(
                             'Margem Consignável Disponível',
-                            style: TextStyle(color: Color(0xFFFFE4EE), fontSize: 12),
+                            style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: AppTheme.accentGold,
+                              color: AppTheme.gold,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Text(
                               'FAE SCVD',
-                              style: TextStyle(color: Color(0xFF1A1D24), fontSize: 10, fontWeight: FontWeight.w900),
+                              style: TextStyle(color: AppTheme.deepNavy, fontSize: 10, fontWeight: FontWeight.w900),
                             ),
                           ),
                         ],
@@ -246,7 +246,7 @@ class _BankShellPageState extends State<BankShellPage> {
                           ),
                           Text(
                             'NUIT: ${fae?.nuit ?? "—"}',
-                            style: const TextStyle(color: Color(0xFFFFD6E5), fontSize: 12, fontWeight: FontWeight.w700),
+                            style: const TextStyle(color: AppTheme.gold, fontSize: 12, fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
@@ -276,36 +276,36 @@ class _BankShellPageState extends State<BankShellPage> {
                     _ColorfulOpCard(
                       icon: Icons.calculate_rounded,
                       label: 'Simular\nCrédito',
-                      color: AppTheme.primaryCrimson,
-                      bg: const Color(0xFFFDE8F0),
+                      color: AppTheme.primaryNavy,
+                      bg: const Color(0xFFE8EEF7),
                       onTap: () => setState(() => _tabIndex = 1),
                     ),
                     _ColorfulOpCard(
                       icon: Icons.send_rounded,
                       label: 'Pedir\nFixação',
-                      color: AppTheme.accentBlue,
-                      bg: const Color(0xFFEFF6FF),
+                      color: AppTheme.goldDark,
+                      bg: AppTheme.goldSoft,
                       onTap: () => setState(() => _tabIndex = 1),
                     ),
                     _ColorfulOpCard(
                       icon: Icons.upload_file_rounded,
                       label: 'Enviar\nDocs GED',
-                      color: AppTheme.accentPurple,
-                      bg: const Color(0xFFF3E8FF),
+                      color: const Color(0xFF1D4ED8),
+                      bg: const Color(0xFFEFF6FF),
                       onTap: () => setState(() => _tabIndex = 1),
                     ),
                     _ColorfulOpCard(
                       icon: Icons.verified_user_rounded,
                       label: 'Aprovar\ncom OTP',
-                      color: const Color(0xFFEA580C),
-                      bg: const Color(0xFFFFF7ED),
+                      color: const Color(0xFF047857),
+                      bg: const Color(0xFFECFDF5),
                       onTap: () => setState(() => _tabIndex = 2),
                     ),
                     _ColorfulOpCard(
                       icon: Icons.account_balance_wallet_rounded,
                       label: 'Carteiras\n& NIB',
-                      color: AppTheme.accentEmerald,
-                      bg: const Color(0xFFECFDF5),
+                      color: const Color(0xFFB45309),
+                      bg: const Color(0xFFFFFBEB),
                       onTap: () => setState(() => _tabIndex = 1),
                     ),
                     _ColorfulOpCard(
@@ -329,10 +329,10 @@ class _BankShellPageState extends State<BankShellPage> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFDE8F0),
+                              color: AppTheme.goldSoft,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(Icons.auto_awesome, color: AppTheme.primaryCrimson),
+                            child: const Icon(Icons.auto_awesome, color: AppTheme.goldDark),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -357,8 +357,8 @@ class _BankShellPageState extends State<BankShellPage> {
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: const Color(0xFFFDE8F0),
-                            child: const Icon(Icons.description_rounded, color: AppTheme.primaryCrimson),
+                            backgroundColor: const Color(0xFFE8EEF7),
+                            child: const Icon(Icons.description_rounded, color: AppTheme.primaryNavy),
                           ),
                           title: Text(
                             '${item.requestedAmountMzn.toStringAsFixed(2)} MZN • ${item.termMonths} meses',
@@ -398,10 +398,10 @@ class _BankShellPageState extends State<BankShellPage> {
                   children: [
                     CircleAvatar(
                       radius: 26,
-                      backgroundColor: AppTheme.primaryCrimson,
+                      backgroundColor: AppTheme.primaryNavy,
                       child: Text(
                         (fae?.fullName.isNotEmpty == true ? fae!.fullName[0] : 'F').toUpperCase(),
-                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
+                        style: const TextStyle(color: AppTheme.gold, fontSize: 20, fontWeight: FontWeight.w900),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -424,14 +424,14 @@ class _BankShellPageState extends State<BankShellPage> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.pin_outlined, color: AppTheme.primaryCrimson),
+                    leading: const Icon(Icons.pin_outlined, color: AppTheme.primaryNavy),
                     title: const Text('Alterar PIN Bancário (4 dígitos)'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _openChangePinDialog,
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.lock_outline, color: AppTheme.accentBlue),
+                    leading: const Icon(Icons.lock_outline, color: AppTheme.goldDark),
                     title: const Text('Bloquear Aplicativo Agora'),
                     subtitle: const Text('Exige PIN no próximo acesso'),
                     trailing: const Icon(Icons.chevron_right),

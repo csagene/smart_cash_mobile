@@ -281,7 +281,7 @@ class _FaeFirstAccessPageState extends State<FaeFirstAccessPage> {
                     child: const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.face_retouching_natural, size: 46, color: AppTheme.primaryCrimson),
+                        Icon(Icons.face_retouching_natural, size: 46, color: AppTheme.primaryNavy),
                         SizedBox(height: 8),
                         Text('Nenhuma foto capturada ainda', style: TextStyle(fontSize: 13)),
                       ],
@@ -336,7 +336,7 @@ class _FaeFirstAccessPageState extends State<FaeFirstAccessPage> {
           children: [
             const Row(
               children: [
-                Icon(Icons.lock_outline, color: AppTheme.primaryCrimson),
+                Icon(Icons.lock_outline, color: AppTheme.primaryNavy),
                 SizedBox(width: 8),
                 Text(
                   '3. Criar PIN Bancário (4 dígitos)',
@@ -400,10 +400,10 @@ class _StepIndicator extends StatelessWidget {
             margin: EdgeInsets.only(right: i < 2 ? 8 : 0),
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: active ? AppTheme.primaryCrimson : Colors.white,
+              color: active ? AppTheme.primaryNavy : Colors.white,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: active ? AppTheme.primaryCrimson : const Color(0xFFD5E0DC),
+                color: active ? AppTheme.gold : const Color(0xFFD5DCE6),
               ),
             ),
             child: Text(
