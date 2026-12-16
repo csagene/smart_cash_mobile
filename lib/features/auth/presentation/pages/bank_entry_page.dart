@@ -51,12 +51,41 @@ class _BankEntryPageState extends State<BankEntryPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Configurar Servidor API'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'URL do Smart Gateway',
-            hintText: 'http://10.0.2.2:8080',
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                labelText: 'URL do Servidor (Gateway ou smart-auth)',
+                hintText: 'http://10.0.2.2:8080',
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ActionChip(
+                  label: const Text('Emulador :8080'),
+                  onPressed: () => controller.text = 'http://10.0.2.2:8080',
+                ),
+                ActionChip(
+                  label: const Text('Emulador :8081'),
+                  onPressed: () => controller.text = 'http://10.0.2.2:8081',
+                ),
+                ActionChip(
+                  label: const Text('Localhost :8080'),
+                  onPressed: () => controller.text = 'http://localhost:8080',
+                ),
+                ActionChip(
+                  label: const Text('Localhost :8081'),
+                  onPressed: () => controller.text = 'http://localhost:8081',
+                ),
+              ],
+            ),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
