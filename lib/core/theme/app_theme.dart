@@ -1,21 +1,34 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
-  // Paleta Bancária Premium: Azul Marinho Profundo + Ouro
+  // Paleta Oficial Banco Smart: Azul Marinho Profundo + Laranja Vibrante
   static const primaryNavy = Color(0xFF0B1F3A);
   static const deepNavy = Color(0xFF061325);
-  static const royalNavy = Color(0xFF163663);
-  static const gold = Color(0xFFD4AF37);
-  static const goldDark = Color(0xFFB58E22);
-  static const goldSoft = Color(0xFFFDF6E3);
+  static const royalNavy = Color(0xFF153462);
+  static const brandOrange = Color(0xFFFF6B00);
+  static const brandOrangeLight = Color(0xFFFF922B);
+  static const brandOrangeDark = Color(0xFFD95600);
+  static const orangeSoft = Color(0xFFFFF3E6);
   static const surfaceBg = Color(0xFFF4F6FA);
   static const darkText = Color(0xFF0F172A);
 
+  static const orangeGradient = LinearGradient(
+    colors: [brandOrange, brandOrangeLight],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
+
+  static const navyOrangeGradient = LinearGradient(
+    colors: [deepNavy, primaryNavy, Color(0xFF2B2A4C), Color(0xFF9A3E12)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: primaryNavy,
-      primary: primaryNavy,
-      secondary: gold,
+      seedColor: brandOrange,
+      primary: brandOrange,
+      secondary: primaryNavy,
       brightness: Brightness.light,
     );
 
@@ -40,8 +53,8 @@ abstract final class AppTheme {
         elevation: 0,
         color: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFE3E8F0)),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFE5EAF2)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -58,22 +71,22 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: primaryNavy, width: 1.8),
+          borderSide: const BorderSide(color: brandOrange, width: 1.8),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: primaryNavy,
+          backgroundColor: brandOrange,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: primaryNavy,
-          side: const BorderSide(color: gold, width: 1.4),
+          side: const BorderSide(color: brandOrange, width: 1.5),
           minimumSize: const Size.fromHeight(50),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),

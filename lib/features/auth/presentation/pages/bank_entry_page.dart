@@ -1,13 +1,17 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../../core/models/smart_models.dart';
 import '../../../../core/network/smart_api_client.dart';
 import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../agent/presentation/pages/agent_login_page.dart';
 import '../../../approval/presentation/pages/fae_otp_approval_page.dart';
 import '../../../dashboard/presentation/pages/bank_shell_page.dart';
-import 'fae_first_access_page.dart';
 
+/// Ecrã Principal Bancário — Entrada Direta do FAE com NUIT + Face (SCVD).
 class BankEntryPage extends StatefulWidget {
   const BankEntryPage({
     super.key,
@@ -23,21 +27,19 @@ class BankEntryPage extends StatefulWidget {
 }
 
 class _BankEntryPageState extends State<BankEntryPage> {
-  late final TextEditingController _nuitCtrl;
-  final _pinCtrl = TextEditingController();
-  bool _obscurePin = true;
-  String? _error;
+  final _nuitCtrl = TextEditingController();
+  final _picker = ImagePicker();
 
-  @override
-  void initState() {
-    super.initState();
-    _nuitCtrl = TextEditingController(text: widget.session.registeredFae?.nuit ?? '');
-  }
+  FaeProfile? _lookupProfile;
+  Uint8List? _selfieBytes;
+  String _selfieFilename = 'selfie.jpg';
+  bool _loadingLookup = false;
+  bool _loadingFace = false;
+  String? _error;
 
   @override
   void dispose() {
     _nuitCtrl.dispose();
-    _pinCtrl.dispose();
     super.dispose();
   }
 
@@ -71,30 +73,69 @@ class _BankEntryPageState extends State<BankEntryPage> {
     );
   }
 
-  void _handleLogin() {
+  Future<void> _lookupNuit() async {
     final nuit = _nuitCtrl.text.trim();
-    final pin = _pinCtrl.text.trim();
-
     if (nuit.length < 9) {
       setState(() => _error = 'Introduza um NUIT válido (9 dígitos).');
       return;
     }
-    if (pin.length != 4) {
-      setState(() => _error = 'Introduza o seu PIN bancário de 4 dígitos.');
+    setState(() {
+      _loadingLookup = true;
+      _error = null;
+      _lookupProfile = null;
+    });
+    try {
+      final profile = await widget.apiClient.lookupFaeByNuit(nuit);
+      setState(() => _lookupProfile = profile);
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loadingLookup = false);
+    }
+  }
+
+  Future<void> _pickSelfie(ImageSource source) async {
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        preferredCameraDevice: CameraDevice.front,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      setState(() {
+        _selfieBytes = bytes;
+        _selfieFilename = picked.name;
+        _error = null;
+      });
+    } catch (e) {
+      setState(() => _error = 'Não foi possível aceder à câmara/galeria: $e');
+    }
+  }
+
+  Future<void> _enterWithFaceScvd() async {
+    final nuit = _nuitCtrl.text.trim();
+    if (nuit.length < 9) {
+      setState(() => _error = 'Introduza o seu NUIT (9 dígitos).');
       return;
     }
-
-    if (!widget.session.hasRegisteredAccount) {
-      setState(() => _error = 'Conta ainda não ativada neste dispositivo. Clique em "1.º Acesso — Ativar Conta FAE (SCVD)".');
+    if (_selfieBytes == null) {
+      setState(() => _error = 'Capture a sua foto facial para autenticação no SCVD.');
       return;
     }
-
-    if (widget.session.registeredFae?.nuit != nuit) {
-      setState(() => _error = 'NUIT não corresponde à conta ativada neste dispositivo.');
-      return;
-    }
-
-    if (widget.session.unlockWithPin(pin)) {
+    setState(() {
+      _loadingFace = true;
+      _error = null;
+    });
+    try {
+      widget.session.setAgentSession(null);
+      final verified = await widget.apiClient.verifyBiometricsMultipart(
+        nuit: nuit,
+        imageBytes: _selfieBytes!,
+        filename: _selfieFilename,
+      );
+      widget.session.setFaeProfile(verified);
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -104,234 +145,360 @@ class _BankEntryPageState extends State<BankEntryPage> {
           ),
         ),
       );
-    } else {
-      setState(() => _error = 'PIN bancário incorreto. Tente novamente.');
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loadingFace = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.session,
-      builder: (context, _) {
-        final registered = widget.session.registeredFae;
-        if (registered != null && _nuitCtrl.text.isEmpty) {
-          _nuitCtrl.text = registered.nuit;
-        }
-
-        return Scaffold(
-          backgroundColor: AppTheme.surfaceBg,
-          body: Column(
-            children: [
-              // Cabeçalho Institucional Azul Marinho + Ouro
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 22, 24, 34),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppTheme.deepNavy, AppTheme.primaryNavy, AppTheme.royalNavy],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(32),
-                    bottomRight: Radius.circular(32),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: AppTheme.gold.withValues(alpha: 0.14),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppTheme.gold, width: 1.8),
-                      ),
-                      child: const Icon(Icons.account_balance, color: AppTheme.gold, size: 30),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'BANCO SMART',
-                      style: TextStyle(
-                        color: AppTheme.gold,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 2.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Smart Cash',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      registered != null
-                          ? 'Bem-vindo de volta, ${registered.fullName.split(' ').first}'
-                          : 'Acesso seguro ao Crédito Consignado FAE',
-                      style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
-                    ),
-                  ],
-                ),
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/images/banco_smart_hero_bg.jpg',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.deepNavy.withValues(alpha: 0.78),
+                  AppTheme.primaryNavy.withValues(alpha: 0.60),
+                  AppTheme.brandOrangeDark.withValues(alpha: 0.42),
+                  AppTheme.deepNavy.withValues(alpha: 0.94),
+                ],
+                stops: const [0.0, 0.34, 0.66, 1.0],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
-
-              // Cartão Central de Login Limpo
-              Expanded(
-                child: SafeArea(
-                  top: false,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
-                    children: [
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(22),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Entrar na sua Conta',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.primaryNavy,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Introduza o seu NUIT e PIN bancário de 4 dígitos.',
-                                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
-                              ),
-                              const SizedBox(height: 18),
-                              TextField(
-                                controller: _nuitCtrl,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'NUIT do FAE',
-                                  hintText: 'Ex.: 100379120',
-                                  prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.primaryNavy),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              TextField(
-                                controller: _pinCtrl,
-                                keyboardType: TextInputType.number,
-                                obscureText: _obscurePin,
-                                maxLength: 4,
-                                decoration: InputDecoration(
-                                  labelText: 'PIN Bancário (4 dígitos)',
-                                  counterText: '',
-                                  prefixIcon: const Icon(Icons.lock_outline, color: AppTheme.primaryNavy),
-                                  suffixIcon: IconButton(
-                                    onPressed: () => setState(() => _obscurePin = !_obscurePin),
-                                    icon: Icon(_obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                                  ),
-                                ),
-                              ),
-                              if (_error != null) ...[
-                                const SizedBox(height: 12),
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        children: [
+                          // Cabeçalho com Logotipo Laranja Banco Smart
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(22, 14, 16, 8),
+                            child: Row(
+                              children: [
                                 Container(
-                                  padding: const EdgeInsets.all(10),
+                                  width: 52,
+                                  height: 52,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFEF2F2),
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: AppTheme.brandOrangeLight.withValues(alpha: 0.85),
+                                      width: 1.8,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppTheme.brandOrange.withValues(alpha: 0.35),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
                                   ),
-                                  child: Text(
-                                    _error!,
-                                    style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12.5),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Image.asset(
+                                      'assets/images/banco_smart_logo.jpg',
+                                      fit: BoxFit.cover,
+                                    ),
                                   ),
+                                ),
+                                const SizedBox(width: 12),
+                                const Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'BANCO SMART',
+                                        style: TextStyle(
+                                          color: AppTheme.brandOrangeLight,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 1.8,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Smart Cash',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.05,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Configurar Servidor API',
+                                  onPressed: () => _openApiUrlDialog(context),
+                                  icon: const Icon(Icons.tune, color: Colors.white),
                                 ),
                               ],
-                              const SizedBox(height: 20),
-                              FilledButton(
-                                onPressed: _handleLogin,
-                                child: const Text('Entrar'),
+                            ),
+                          ),
+
+                          const Spacer(),
+
+                          // Mensagem Hero
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 24),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Crédito Digital\npara Funcionários do Estado',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 23,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.15,
+                                      shadows: [
+                                        Shadow(color: Colors.black45, blurRadius: 10, offset: Offset(0, 2)),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(height: 6),
+                                  Text(
+                                    'Entre diretamente com o seu NUIT e Reconhecimento Facial (SCVD)',
+                                    style: TextStyle(color: Color(0xFFFFE5D0), fontSize: 12.5, fontWeight: FontWeight.w500),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: () {
-                                  widget.session.setAgentSession(null);
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => FaeFirstAccessPage(
-                                        session: widget.session,
-                                        apiClient: widget.apiClient,
+                            ),
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          // Cartão Direto: NUIT + Face (SCVD)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.96),
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.28),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'Acesso Direto FAE (NUIT + Face)',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.primaryNavy,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _nuitCtrl,
+                                          keyboardType: TextInputType.number,
+                                          decoration: const InputDecoration(
+                                            labelText: 'NUIT do FAE',
+                                            hintText: 'Ex.: 100379120',
+                                            prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.brandOrange),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        height: 52,
+                                        child: OutlinedButton(
+                                          style: OutlinedButton.styleFrom(
+                                            minimumSize: const Size(64, 52),
+                                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                                          ),
+                                          onPressed: _loadingLookup ? null : _lookupNuit,
+                                          child: _loadingLookup
+                                              ? const SizedBox(
+                                                  width: 18,
+                                                  height: 18,
+                                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                                )
+                                              : const Icon(Icons.search, color: AppTheme.brandOrange),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (_lookupProfile != null) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFECFDF5),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.verified, color: Color(0xFF059669), size: 20),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              '${_lookupProfile!.fullName} • ${_lookupProfile!.employerEntity}',
+                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  );
-                                },
-                                icon: const Icon(Icons.verified_user_outlined, color: AppTheme.goldDark),
-                                label: const Text('1.º Acesso — Ativar Conta FAE (SCVD)'),
+                                  ],
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: () => _pickSelfie(ImageSource.camera),
+                                          icon: const Icon(Icons.camera_alt_outlined, color: AppTheme.brandOrange),
+                                          label: Text(_selfieBytes != null ? 'Selfie OK' : 'Tirar Selfie'),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: () => _pickSelfie(ImageSource.gallery),
+                                          icon: const Icon(Icons.photo_library_outlined, color: AppTheme.primaryNavy),
+                                          label: const Text('Galeria'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (_error != null) ...[
+                                    const SizedBox(height: 10),
+                                    Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
+                                  ],
+                                  const SizedBox(height: 14),
+                                  Container(
+                                    width: double.infinity,
+                                    height: 50,
+                                    decoration: BoxDecoration(
+                                      gradient: AppTheme.orangeGradient,
+                                      borderRadius: BorderRadius.circular(14),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppTheme.brandOrange.withValues(alpha: 0.35),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.transparent,
+                                        shadowColor: Colors.transparent,
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      ),
+                                      onPressed: _loadingFace ? null : _enterWithFaceScvd,
+                                      icon: _loadingFace
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                            )
+                                          : const Icon(Icons.face_retouching_natural),
+                                      label: Text(
+                                        _loadingFace ? 'A validar no SCVD...' : 'Entrar com Face (SCVD)',
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
 
-              // Barra Limpa de Atalhos no Rodapé
-              Container(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.of(context).padding.bottom + 12),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Color(0xFFE3E8F0))),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _FooterShortcut(
-                      icon: Icons.support_agent_outlined,
-                      label: 'Modo Agente',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => AgentLoginPage(
-                              session: widget.session,
-                              apiClient: widget.apiClient,
+                          const SizedBox(height: 12),
+
+                          // Barra de Atalhos Rápidos no Rodapé
+                          Container(
+                            margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.deepNavy.withValues(alpha: 0.78),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                _FooterShortcut(
+                                  icon: Icons.support_agent_outlined,
+                                  label: 'Modo Agente',
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => AgentLoginPage(
+                                          session: widget.session,
+                                          apiClient: widget.apiClient,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                _FooterShortcut(
+                                  icon: Icons.mark_chat_read_outlined,
+                                  label: 'Aprovar OTP',
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => FaeOtpApprovalPage(
+                                          session: widget.session,
+                                          apiClient: widget.apiClient,
+                                          initialToken: widget.session.lastSubmission?.webApprovalToken,
+                                          initialNuit: widget.session.lastSubmission?.nuit,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                _FooterShortcut(
+                                  icon: Icons.settings_ethernet,
+                                  label: 'Servidor API',
+                                  onTap: () => _openApiUrlDialog(context),
+                                ),
+                              ],
                             ),
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     ),
-                    _FooterShortcut(
-                      icon: Icons.mark_chat_read_outlined,
-                      label: 'Aprovar OTP',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => FaeOtpApprovalPage(
-                              session: widget.session,
-                              apiClient: widget.apiClient,
-                              initialToken: widget.session.lastSubmission?.webApprovalToken,
-                              initialNuit: widget.session.lastSubmission?.nuit,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    _FooterShortcut(
-                      icon: Icons.settings_ethernet,
-                      label: 'Servidor API',
-                      onTap: () => _openApiUrlDialog(context),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                );
+              },
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
@@ -353,18 +520,18 @@ class _FooterShortcut extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: AppTheme.primaryNavy, size: 22),
+            Icon(icon, color: AppTheme.brandOrangeLight, size: 21),
             const SizedBox(height: 4),
             Text(
               label,
               style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.primaryNavy,
+                color: Colors.white,
               ),
             ),
           ],
