@@ -113,7 +113,7 @@ class _ScvdAuthPageState extends State<ScvdAuthPage> {
   Widget build(BuildContext context) {
     final agent = widget.session.agentSession;
     return Scaffold(
-      appBar: AppBar(title: const Text('Identificação SCVD (FAE)')),
+      appBar: AppBar(title: const Text('Identificação do FAE')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
@@ -150,7 +150,7 @@ class _ScvdAuthPageState extends State<ScvdAuthPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Passo 1 — Confirmar Vínculo FAE no SCVD',
+                      'Passo 1 — Confirmar Vínculo do FAE',
                       style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 12),
@@ -177,7 +177,7 @@ class _ScvdAuthPageState extends State<ScvdAuthPage> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
                             : const Icon(Icons.search),
-                        label: Text(_loadingLookup ? 'A consultar SCVD...' : 'Consultar FAE no SCVD'),
+                        label: Text(_loadingLookup ? 'A verificar dados...' : 'Verificar NUIT'),
                       ),
                     ),
                   ],
@@ -227,12 +227,12 @@ class _ScvdAuthPageState extends State<ScvdAuthPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Passo 2 — Validação Biométrica Facial (SCVD)',
+                        'Passo 2 — Validação Biométrica Facial',
                         style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'A foto é enviada diretamente ao SCVD para autenticação facial oficial.',
+                        'A foto é validada de forma segura para confirmar a sua identidade.',
                         style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
                       ),
                       const SizedBox(height: 12),
@@ -272,7 +272,7 @@ class _ScvdAuthPageState extends State<ScvdAuthPage> {
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
                               : const Icon(Icons.face_retouching_natural),
-                          label: Text(_loadingBio ? 'A validar no SCVD...' : 'Validar Rosto & Avançar'),
+                          label: Text(_loadingBio ? 'A validar identidade...' : 'Validar Rosto & Avançar'),
                         ),
                       ),
                     ],

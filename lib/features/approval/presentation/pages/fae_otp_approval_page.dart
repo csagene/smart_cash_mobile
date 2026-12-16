@@ -151,7 +151,7 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
                       const Icon(Icons.verified, color: Color(0xFF059669), size: 48),
                       const SizedBox(height: 10),
                       const Text(
-                        'Decisão Confirmada no SCVD!',
+                        'Decisão Confirmada com Sucesso!',
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
@@ -167,7 +167,7 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('1.º Validação Biométrica Obrigatória (SCVD)', style: TextStyle(fontWeight: FontWeight.w700)),
+                      const Text('1.º Validação Biométrica Obrigatória', style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 12),
                       TextField(
                         controller: _tokenCtrl,
@@ -194,7 +194,7 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
                         width: double.infinity,
                         child: FilledButton(
                           onPressed: _loading ? null : _verifyLinkBiometrics,
-                          child: const Text('Validar Biometria no SCVD'),
+                          child: const Text('Validar Biometria'),
                         ),
                       ),
                     ],
@@ -264,7 +264,7 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
                           width: double.infinity,
                           child: FilledButton(
                             onPressed: _loading ? null : _confirmOtp,
-                            child: const Text('Confirmar OTP & Enviar ao SCVD'),
+                            child: const Text('Confirmar OTP & Finalizar'),
                           ),
                         ),
                       ],

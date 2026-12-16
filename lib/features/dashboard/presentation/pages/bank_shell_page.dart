@@ -213,7 +213,7 @@ class _BankShellPageState extends State<BankShellPage> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Text(
-                              'FAE SCVD',
+                              'CONTA FAE',
                               style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
                             ),
                           ),

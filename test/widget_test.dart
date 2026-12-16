@@ -11,7 +11,7 @@ void main() {
     expect(find.text('BANCO SMART'), findsOneWidget);
     expect(find.text('Smart Cash'), findsOneWidget);
     expect(find.text('1. NUIT'), findsOneWidget);
-    expect(find.text('2. Face SCVD'), findsOneWidget);
+    expect(find.text('2. Reconhecimento Facial'), findsOneWidget);
     expect(find.text('Continuar'), findsOneWidget);
     expect(find.text('© 2026 Banco Smart • Todos os direitos reservados'), findsOneWidget);
   });

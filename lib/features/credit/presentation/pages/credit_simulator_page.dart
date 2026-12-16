@@ -171,7 +171,7 @@ class _CreditSimulatorPageState extends State<CreditSimulatorPage> {
                       ),
                       const SizedBox(height: 12),
                       Text('Pedido Banco Smart: ${_submission!.applicationId}'),
-                      Text('Referência SCVD/MRF: ${_submission!.mrfReference}'),
+                      Text('Referência de Fixação: ${_submission!.mrfReference}'),
                       Text('Montante: ${_submission!.requestedAmountMzn.toStringAsFixed(2)} MZN (${_submission!.termMonths} meses)'),
                       Text('Canal: ${_submission!.disbursementChannel} (${_submission!.destinationReference})'),
                       const SizedBox(height: 10),
@@ -339,7 +339,7 @@ class _CreditSimulatorPageState extends State<CreditSimulatorPage> {
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
                               : const Icon(Icons.send),
-                          label: Text(_loadingSubmit ? 'A submeter ao SCVD...' : 'Submeter Pedido de Fixação'),
+                          label: Text(_loadingSubmit ? 'A submeter pedido...' : 'Submeter Pedido de Fixação'),
                         ),
                       ),
                     ],

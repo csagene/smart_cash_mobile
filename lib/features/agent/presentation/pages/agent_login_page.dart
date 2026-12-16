@@ -87,7 +87,7 @@ class _AgentLoginPageState extends State<AgentLoginPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'O Agente apoia o FAE até à submissão da fixação. A aprovação final (Biometria SCVD + OTP) é exclusiva do FAE.',
+                      'O Agente apoia o FAE até à submissão do pedido. A aprovação final (Biometria + OTP) é exclusiva do FAE.',
                       style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
                     ),
                     const SizedBox(height: 18),

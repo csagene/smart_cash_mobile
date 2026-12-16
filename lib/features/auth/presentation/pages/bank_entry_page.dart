@@ -303,7 +303,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                   ),
                                   SizedBox(height: 5),
                                   Text(
-                                    'Crédito Digital para Funcionários do Estado • Validação SCVD',
+                                    'Crédito Digital para Funcionários do Estado',
                                     style: TextStyle(
                                       color: Color(0xFFFFE5D0),
                                       fontSize: 12.5,
@@ -342,7 +342,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                     children: [
                                       _StepPill(label: '1. NUIT', active: _step == 0, completed: _step > 0),
                                       const SizedBox(width: 8),
-                                      _StepPill(label: '2. Face SCVD', active: _step == 1, completed: false),
+                                      _StepPill(label: '2. Reconhecimento Facial', active: _step == 1, completed: false),
                                     ],
                                   ),
                                   const SizedBox(height: 16),
@@ -372,7 +372,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                     _OrangeGradientButton(
                                       loading: _loading,
                                       icon: Icons.arrow_forward_rounded,
-                                      label: _loading ? 'A consultar SCVD...' : 'Continuar',
+                                      label: _loading ? 'A verificar dados...' : 'Continuar',
                                       onPressed: _continueWithNuit,
                                     ),
                                   ] else ...[
@@ -380,7 +380,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         const Text(
-                                          'Validação Facial (SCVD)',
+                                          'Validação Facial',
                                           style: TextStyle(
                                             fontSize: 17,
                                             fontWeight: FontWeight.w900,
@@ -453,7 +453,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                     _OrangeGradientButton(
                                       loading: _loading,
                                       icon: Icons.face_retouching_natural,
-                                      label: _loading ? 'A validar no SCVD...' : 'Entrar com Face (SCVD)',
+                                      label: _loading ? 'A validar identidade...' : 'Entrar com Reconhecimento Facial',
                                       onPressed: _enterWithFaceScvd,
                                     ),
                                   ],
