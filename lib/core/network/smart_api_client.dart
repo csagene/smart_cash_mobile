@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/smart_models.dart';
@@ -24,21 +24,30 @@ class SmartApiClient {
   static const Duration _timeout = Duration(seconds: 15);
   final AppSession session;
 
-  Future<T> _guard<T>(Future<T> Function() action) async {
+  Future<T> _guard<T>(String label, Future<T> Function() action) async {
+    debugPrint('[SmartCash API] ▶ $label | baseUrl=${session.apiBaseUrl}');
     try {
-      return await action().timeout(_timeout);
-    } on TimeoutException {
+      final result = await action().timeout(_timeout);
+      debugPrint('[SmartCash API] ✔ $label concluído com sucesso.');
+      return result;
+    } on TimeoutException catch (e, st) {
+      debugPrint('[SmartCash API] ✖ TIMEOUT em $label (${session.apiBaseUrl}): $e\n$st');
       throw ApiException(
         'Tempo limite excedido ao ligar a ${session.apiBaseUrl}. '
         'Verifique se o servidor está ativo ou altere o IP/porta no ícone de configurações.',
       );
-    } on SocketException {
+    } on SocketException catch (e, st) {
+      debugPrint('[SmartCash API] ✖ SOCKET EXCEPTION em $label (${session.apiBaseUrl}): $e\n$st');
       throw ApiException(
-        'Sem ligação ao servidor ${session.apiBaseUrl}. '
-        'Se estiver num telemóvel físico, configure o IP Wi-Fi do computador (ex.: http://192.168.x.x:8080) no ícone de configurações.',
+        'Sem ligação ao servidor ${session.apiBaseUrl} (${e.osError?.message ?? e.message}). '
+        'Se estiver num telemóvel físico, configure o IP Wi-Fi do computador no ícone de configurações.',
       );
-    } on http.ClientException catch (e) {
+    } on http.ClientException catch (e, st) {
+      debugPrint('[SmartCash API] ✖ CLIENT EXCEPTION em $label (${session.apiBaseUrl}): $e\n$st');
       throw ApiException('Erro de comunicação com ${session.apiBaseUrl}: ${e.message}');
+    } catch (e, st) {
+      debugPrint('[SmartCash API] ✖ ERRO em $label: $e\n$st');
+      rethrow;
     }
   }
 
@@ -60,6 +69,7 @@ class SmartApiClient {
   }
 
   Map<String, dynamic> _parseBody(http.Response res) {
+    debugPrint('[SmartCash API] ◀ HTTP ${res.statusCode} ${res.request?.url} | body=${res.body}');
     final Map<String, dynamic> decoded = res.body.isNotEmpty
         ? (jsonDecode(res.body) as Map<String, dynamic>)
         : <String, dynamic>{};
@@ -74,7 +84,7 @@ class SmartApiClient {
   Future<AgentSession> loginAgent({
     required String agentCode,
     required String deviceId,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/agents/login', () async {
     final res = await http.post(
       _uri('/api/v1/agents/login'),
       headers: _jsonHeaders(),
@@ -84,8 +94,8 @@ class SmartApiClient {
     return AgentSession.fromJson(body['data'] as Map<String, dynamic>);
   });
 
-  /// Passo 1 — Confirmar FAE pelo NUIT no SCVD
-  Future<FaeProfile> lookupFaeByNuit(String nuit) => _guard(() async {
+  /// Passo 1 — Confirmar FAE pelo NUIT
+  Future<FaeProfile> lookupFaeByNuit(String nuit) => _guard('GET /api/v1/identity/fae/$nuit', () async {
     final res = await http.get(
       _uri('/api/v1/identity/fae/$nuit'),
       headers: _jsonHeaders(),
@@ -94,13 +104,13 @@ class SmartApiClient {
     return FaeProfile.fromJson(body['data'] as Map<String, dynamic>);
   });
 
-  /// Passo 2 — Validação Biométrica Facial no SCVD (multipart/form-data)
+  /// Passo 2 — Validação Biométrica Facial (multipart/form-data)
   Future<FaeProfile> verifyBiometricsMultipart({
     required String nuit,
     required Uint8List imageBytes,
     required String filename,
     String? agentCode,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/identity/verify-biometrics', () async {
     final request = http.MultipartRequest('POST', _uri('/api/v1/identity/verify-biometrics'));
     request.fields['nuit'] = nuit;
     if (agentCode != null && agentCode.isNotEmpty) {
@@ -119,7 +129,7 @@ class SmartApiClient {
     required double requestedAmountMzn,
     required int termMonths,
     required double availableMarginMzn,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/simulations', () async {
     final res = await http.post(
       _uri('/api/v1/simulations'),
       headers: _jsonHeaders(),
@@ -141,7 +151,7 @@ class SmartApiClient {
     required String documentType,
     required Uint8List fileBytes,
     required String filename,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/documents/upload', () async {
     final request = http.MultipartRequest('POST', _uri('/api/v1/documents/upload'));
     final token = session.activeBearerToken;
     if (token != null && token.isNotEmpty) {
@@ -158,7 +168,7 @@ class SmartApiClient {
     return DocumentUploadResult.fromJson(body['data'] as Map<String, dynamic>);
   });
 
-  /// Passo 4 — Submeter Pedido de Fixação (Triagem AML/KYC + SCVD + Link Web)
+  /// Passo 4 — Submeter Pedido de Fixação
   Future<CreditSubmissionResult> submitFixation({
     required String nuit,
     required double requestedAmountMzn,
@@ -166,7 +176,7 @@ class SmartApiClient {
     required String disbursementChannel,
     required String destinationAccountOrPhone,
     String? agentCode,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/credits', () async {
     final idempotencyKey = 'MOB-${DateTime.now().millisecondsSinceEpoch}';
     final res = await http.post(
       _uri('/api/v1/credits'),
@@ -185,12 +195,12 @@ class SmartApiClient {
     return CreditSubmissionResult.fromJson(body['data'] as Map<String, dynamic>);
   });
 
-  /// Passo 5a — Link Web do FAE: 1.º Validar Biometria Facial SCVD
+  /// Passo 5a — Link Web do FAE: 1.º Validar Biometria Facial
   Future<Map<String, dynamic>> verifyWebApprovalBiometrics({
     required String token,
     required String faeNuit,
     required Uint8List imageBytes,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/web-approval/$token/verify-biometrics', () async {
     final res = await http.post(
       _uri('/api/v1/web-approval/$token/verify-biometrics'),
       headers: _jsonHeaders(),
@@ -208,7 +218,7 @@ class SmartApiClient {
   Future<Map<String, dynamic>> requestWebApprovalOtp({
     required String token,
     required String decision,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/web-approval/$token/request-otp', () async {
     final res = await http.post(
       _uri('/api/v1/web-approval/$token/request-otp'),
       headers: _jsonHeaders(),
@@ -218,11 +228,11 @@ class SmartApiClient {
     return Map<String, dynamic>.from(body['data'] as Map);
   });
 
-  /// Passo 5c — Link Web do FAE: Confirmar código OTP (envia decisão ao SCVD)
+  /// Passo 5c — Link Web do FAE: Confirmar código OTP
   Future<Map<String, dynamic>> confirmWebApprovalOtp({
     required String token,
     required String otpCode,
-  }) => _guard(() async {
+  }) => _guard('POST /api/v1/web-approval/$token/confirm-otp', () async {
     final res = await http.post(
       _uri('/api/v1/web-approval/$token/confirm-otp'),
       headers: _jsonHeaders(),
