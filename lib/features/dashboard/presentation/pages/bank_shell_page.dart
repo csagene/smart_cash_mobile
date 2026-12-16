@@ -93,28 +93,28 @@ class _BankShellPageState extends State<BankShellPage> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: _tabIndex,
             backgroundColor: Colors.white,
-            indicatorColor: AppTheme.primaryEmerald.withValues(alpha: 0.14),
+            indicatorColor: AppTheme.primaryCrimson.withValues(alpha: 0.14),
             onDestinationSelected: (i) => setState(() => _tabIndex = i),
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home, color: AppTheme.primaryEmerald),
+                selectedIcon: Icon(Icons.home_rounded, color: AppTheme.primaryCrimson),
                 label: 'Início',
               ),
               NavigationDestination(
                 icon: Icon(Icons.calculate_outlined),
-                selectedIcon: Icon(Icons.calculate, color: AppTheme.primaryEmerald),
+                selectedIcon: Icon(Icons.calculate_rounded, color: AppTheme.primaryCrimson),
                 label: 'Crédito',
               ),
               NavigationDestination(
                 icon: Icon(Icons.verified_user_outlined),
-                selectedIcon: Icon(Icons.verified_user, color: AppTheme.primaryEmerald),
+                selectedIcon: Icon(Icons.verified_user_rounded, color: AppTheme.primaryCrimson),
                 label: 'Aprovações',
               ),
               NavigationDestination(
-                icon: Icon(Icons.shield_outlined),
-                selectedIcon: Icon(Icons.shield, color: AppTheme.primaryEmerald),
-                label: 'Segurança',
+                icon: Icon(Icons.grid_view_outlined),
+                selectedIcon: Icon(Icons.grid_view_rounded, color: AppTheme.primaryCrimson),
+                label: 'Mais',
               ),
             ],
           ),
@@ -127,198 +127,258 @@ class _BankShellPageState extends State<BankShellPage> {
     final fae = widget.session.faeProfile ?? widget.session.registeredFae;
     final hide = widget.session.hideBalances;
     final history = widget.session.submissionHistory;
+    final firstName = fae?.fullName.split(' ').first ?? 'Cliente';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'BANCO SMART',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppTheme.primaryEmerald, letterSpacing: 1.2),
-            ),
-            Text(
-              'Olá, ${fae?.fullName.split(' ').first ?? "Cliente"}',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Bloquear aplicativo (PIN)',
-            onPressed: _lockAndGoToEntry,
-            icon: const Icon(Icons.lock_outline),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            // Cartão Virtual Bancário
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF073B2E), AppTheme.primaryEmerald, AppTheme.secondaryEmerald],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primaryEmerald.withValues(alpha: 0.25),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // Cabeçalho curvo vibrante estilo BIM
+          Container(
+            padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 14, 16, 26),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppTheme.deepCrimson, AppTheme.primaryCrimson, AppTheme.vibrantRose],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.accentGold.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppTheme.accentGold.withValues(alpha: 0.6)),
-                        ),
-                        child: const Text(
-                          'CONTA FAE VERIFICADA • SCVD',
-                          style: TextStyle(color: AppTheme.accentGold, fontSize: 10, fontWeight: FontWeight.w800),
-                        ),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(28),
+                bottomRight: Radius.circular(28),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: Colors.white.withValues(alpha: 0.22),
+                      child: Text(
+                        firstName[0].toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
                       ),
-                      IconButton(
-                        onPressed: widget.session.toggleHideBalances,
-                        icon: Icon(
-                          hide ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                          color: Colors.white70,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Margem Consignável Disponível',
-                    style: TextStyle(color: Colors.white70, fontSize: 12.5),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    hide
-                        ? '•••••• MZN'
-                        : '${(fae?.availableConsignableMarginMzn ?? 0).toStringAsFixed(2)} MZN',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  const Divider(color: Colors.white24, height: 1),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Rendimento Líquido', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                          const Text(
+                            'BANCO SMART • SMART CASH',
+                            style: TextStyle(color: Color(0xFFFFD6E5), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                          ),
                           Text(
-                            hide ? '•••••• MZN' : '${(fae?.netMonthlyIncomeMzn ?? 0).toStringAsFixed(2)} MZN',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                            'Olá, $firstName',
+                            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
                           ),
                         ],
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                    ),
+                    IconButton(
+                      onPressed: widget.session.toggleHideBalances,
+                      icon: Icon(
+                        hide ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: Colors.white,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Bloquear (PIN)',
+                      onPressed: _lockAndGoToEntry,
+                      icon: const Icon(Icons.lock_outline, color: Colors.white),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                // Cartão de Margem / Conta
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('NUIT', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                          const Text(
+                            'Margem Consignável Disponível',
+                            style: TextStyle(color: Color(0xFFFFE4EE), fontSize: 12),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppTheme.accentGold,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Text(
+                              'FAE SCVD',
+                              style: TextStyle(color: Color(0xFF1A1D24), fontSize: 10, fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        hide
+                            ? '•••••• MZN'
+                            : '${(fae?.availableConsignableMarginMzn ?? 0).toStringAsFixed(2)} MZN',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 27,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
                           Text(
-                            fae?.nuit ?? '—',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                            hide
+                                ? 'Rendimento: ••••••'
+                                : 'Líquido: ${(fae?.netMonthlyIncomeMzn ?? 0).toStringAsFixed(2)} MZN',
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            'NUIT: ${fae?.nuit ?? "—"}',
+                            style: const TextStyle(color: Color(0xFFFFD6E5), fontSize: 12, fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text('Ações Rápidas', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _ActionCircle(
-                  icon: Icons.calculate_outlined,
-                  label: 'Simular',
-                  onTap: () => setState(() => _tabIndex = 1),
-                ),
-                _ActionCircle(
-                  icon: Icons.upload_file_outlined,
-                  label: 'Docs GED',
-                  onTap: () => setState(() => _tabIndex = 1),
-                ),
-                _ActionCircle(
-                  icon: Icons.verified_user_outlined,
-                  label: 'Aprovar OTP',
-                  onTap: () => setState(() => _tabIndex = 2),
-                ),
-                _ActionCircle(
-                  icon: Icons.lock_outline,
-                  label: 'Segurança',
-                  onTap: () => setState(() => _tabIndex = 3),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
-            const Text('Pedidos de Fixação Recentes', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            if (history.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Icon(Icons.receipt_long_outlined, size: 38, color: Colors.grey.shade400),
-                      const SizedBox(height: 8),
-                      const Text('Ainda sem pedidos submetidos', style: TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Aceda à aba Crédito para simular e submeter o seu pedido de consignação.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
-                      ),
-                    ],
-                  ),
+          ),
+
+          // Operações Favoritas (grelha colorida estilo BIM)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Operações Rápidas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.02,
+                  children: [
+                    _ColorfulOpCard(
+                      icon: Icons.calculate_rounded,
+                      label: 'Simular\nCrédito',
+                      color: AppTheme.primaryCrimson,
+                      bg: const Color(0xFFFDE8F0),
+                      onTap: () => setState(() => _tabIndex = 1),
+                    ),
+                    _ColorfulOpCard(
+                      icon: Icons.send_rounded,
+                      label: 'Pedir\nFixação',
+                      color: AppTheme.accentBlue,
+                      bg: const Color(0xFFEFF6FF),
+                      onTap: () => setState(() => _tabIndex = 1),
+                    ),
+                    _ColorfulOpCard(
+                      icon: Icons.upload_file_rounded,
+                      label: 'Enviar\nDocs GED',
+                      color: AppTheme.accentPurple,
+                      bg: const Color(0xFFF3E8FF),
+                      onTap: () => setState(() => _tabIndex = 1),
+                    ),
+                    _ColorfulOpCard(
+                      icon: Icons.verified_user_rounded,
+                      label: 'Aprovar\ncom OTP',
+                      color: const Color(0xFFEA580C),
+                      bg: const Color(0xFFFFF7ED),
+                      onTap: () => setState(() => _tabIndex = 2),
+                    ),
+                    _ColorfulOpCard(
+                      icon: Icons.account_balance_wallet_rounded,
+                      label: 'Carteiras\n& NIB',
+                      color: AppTheme.accentEmerald,
+                      bg: const Color(0xFFECFDF5),
+                      onTap: () => setState(() => _tabIndex = 1),
+                    ),
+                    _ColorfulOpCard(
+                      icon: Icons.shield_rounded,
+                      label: 'PIN &\nSegurança',
+                      color: const Color(0xFF334155),
+                      bg: const Color(0xFFF1F5F9),
+                      onTap: () => setState(() => _tabIndex = 3),
+                    ),
+                  ],
                 ),
-              )
-            else
-              ...history.map((item) => Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppTheme.primaryEmerald.withValues(alpha: 0.12),
-                        child: const Icon(Icons.description_outlined, color: AppTheme.primaryEmerald),
-                      ),
-                      title: Text(
-                        '${item.requestedAmountMzn.toStringAsFixed(2)} MZN • ${item.termMonths}m',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text('${item.applicationId} • ${item.disbursementChannel}'),
-                      trailing: TextButton(
-                        onPressed: () => setState(() => _tabIndex = 2),
-                        child: const Text('Aprovar'),
+                const SizedBox(height: 20),
+                const Text('Últimos Pedidos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                if (history.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFDE8F0),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(Icons.auto_awesome, color: AppTheme.primaryCrimson),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Pronto para o seu crédito?', style: TextStyle(fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Toque em Simular Crédito para calcular a prestação e receber na Conta Smart, NIB ou Carteira Móvel.',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  )),
-          ],
-        ),
+                  )
+                else
+                  ...history.map((item) => Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: const Color(0xFFFDE8F0),
+                            child: const Icon(Icons.description_rounded, color: AppTheme.primaryCrimson),
+                          ),
+                          title: Text(
+                            '${item.requestedAmountMzn.toStringAsFixed(2)} MZN • ${item.termMonths} meses',
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                          ),
+                          subtitle: Text('${item.applicationId} • ${item.disbursementChannel}'),
+                          trailing: FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(76, 36),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                            onPressed: () => setState(() => _tabIndex = 2),
+                            child: const Text('OTP', style: TextStyle(fontSize: 12)),
+                          ),
+                        ),
+                      )),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -326,7 +386,7 @@ class _BankShellPageState extends State<BankShellPage> {
   Widget _buildProfileTab() {
     final fae = widget.session.faeProfile ?? widget.session.registeredFae;
     return Scaffold(
-      appBar: AppBar(title: const Text('Perfil & Segurança')),
+      appBar: AppBar(title: const Text('Mais & Segurança')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
@@ -338,10 +398,10 @@ class _BankShellPageState extends State<BankShellPage> {
                   children: [
                     CircleAvatar(
                       radius: 26,
-                      backgroundColor: AppTheme.primaryEmerald,
+                      backgroundColor: AppTheme.primaryCrimson,
                       child: Text(
                         (fae?.fullName.isNotEmpty == true ? fae!.fullName[0] : 'F').toUpperCase(),
-                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -364,14 +424,14 @@ class _BankShellPageState extends State<BankShellPage> {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.pin_outlined, color: AppTheme.primaryEmerald),
+                    leading: const Icon(Icons.pin_outlined, color: AppTheme.primaryCrimson),
                     title: const Text('Alterar PIN Bancário (4 dígitos)'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _openChangePinDialog,
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.lock_outline, color: AppTheme.primaryEmerald),
+                    leading: const Icon(Icons.lock_outline, color: AppTheme.accentBlue),
                     title: const Text('Bloquear Aplicativo Agora'),
                     subtitle: const Text('Exige PIN no próximo acesso'),
                     trailing: const Icon(Icons.chevron_right),
@@ -405,39 +465,45 @@ class _BankShellPageState extends State<BankShellPage> {
   }
 }
 
-class _ActionCircle extends StatelessWidget {
-  const _ActionCircle({
+class _ColorfulOpCard extends StatelessWidget {
+  const _ColorfulOpCard({
     required this.icon,
     required this.label,
+    required this.color,
+    required this.bg,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
+  final Color color;
+  final Color bg;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: SizedBox(
-        width: 76,
-        child: Column(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFD5E0DC)),
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                child: Icon(icon, color: color, size: 22),
               ),
-              child: Icon(icon, color: AppTheme.primaryEmerald, size: 24),
-            ),
-            const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.15),
+              ),
+            ],
+          ),
         ),
       ),
     );

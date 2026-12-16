@@ -99,7 +99,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
         return Scaffold(
           body: Column(
             children: [
-              _BankHeroHeader(
+              _BimStyleHeader(
                 hasAccount: hasAccount,
                 userName: widget.session.registeredFae?.fullName,
                 onSettingsTap: () => _openApiUrlDialog(context),
@@ -124,13 +124,9 @@ class _BankEntryPageState extends State<BankEntryPage> {
           Center(
             child: Column(
               children: [
-                Text(
+                const Text(
                   'Introduza o seu PIN de 4 dígitos',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.grey.shade800,
-                  ),
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppTheme.darkSlate),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -148,9 +144,9 @@ class _BankEntryPageState extends State<BankEntryPage> {
                       height: 16,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: filled ? AppTheme.primaryEmerald : Colors.transparent,
+                        color: filled ? AppTheme.primaryCrimson : Colors.transparent,
                         border: Border.all(
-                          color: filled ? AppTheme.primaryEmerald : const Color(0xFF94A3B8),
+                          color: filled ? AppTheme.primaryCrimson : const Color(0xFFCBD5E1),
                           width: 2,
                         ),
                       ),
@@ -165,11 +161,8 @@ class _BankEntryPageState extends State<BankEntryPage> {
             ),
           ),
           const SizedBox(height: 22),
-          _PinKeypad(
-            onDigit: _onPinDigit,
-            onBackspace: _onPinBackspace,
-          ),
-          const SizedBox(height: 14),
+          _PinKeypad(onDigit: _onPinDigit, onBackspace: _onPinBackspace),
+          const SizedBox(height: 12),
           TextButton(
             onPressed: () {
               widget.session.logoutAll();
@@ -189,47 +182,79 @@ class _BankEntryPageState extends State<BankEntryPage> {
     return SafeArea(
       top: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
-          const Text(
-            'Acesso Seguro ao Banco Smart',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.darkSlate),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Ative a sua conta FAE no primeiro acesso com validação oficial no SCVD e PIN bancário.',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: FilledButton.icon(
-              onPressed: () {
-                widget.session.setAgentSession(null);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => FaeFirstAccessPage(
-                      session: widget.session,
-                      apiClient: widget.apiClient,
-                    ),
+          // Cartão principal de ação (estilo BIM)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryCrimson.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.fingerprint, color: AppTheme.primaryCrimson, size: 26),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Primeiro Acesso FAE',
+                              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              'Valide no SCVD e crie o seu PIN',
+                              style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                );
-              },
-              icon: const Icon(Icons.verified_user_outlined),
-              label: const Text('Ativar Conta FAE (1.º Acesso)'),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () {
+                      widget.session.setAgentSession(null);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FaeFirstAccessPage(
+                            session: widget.session,
+                            apiClient: widget.apiClient,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.verified_user_outlined),
+                    label: const Text('Ativar Conta FAE (1.º Acesso)'),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          const Text(
+            'Acesso Rápido',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.darkSlate),
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
-                child: _QuickServiceTile(
-                  icon: Icons.support_agent_outlined,
+                child: _ColorQuickTile(
+                  icon: Icons.support_agent,
                   title: 'Agente de Suporte',
-                  subtitle: 'Modo assistido (TTL)',
-                  color: const Color(0xFF1D4ED8),
+                  subtitle: 'Modo assistido',
+                  bg: const Color(0xFFEFF6FF),
+                  color: AppTheme.accentBlue,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -245,11 +270,12 @@ class _BankEntryPageState extends State<BankEntryPage> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _QuickServiceTile(
-                  icon: Icons.mark_chat_read_outlined,
+                child: _ColorQuickTile(
+                  icon: Icons.mark_chat_read,
                   title: 'Aprovar com OTP',
                   subtitle: 'Link seguro FAE',
-                  color: const Color(0xFFB45309),
+                  bg: const Color(0xFFFFF7ED),
+                  color: const Color(0xFFEA580C),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -267,30 +293,31 @@ class _BankEntryPageState extends State<BankEntryPage> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1E293B), Color(0xFF334155)],
+              ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: Row(
+            child: const Row(
               children: [
-                const Icon(Icons.shield_outlined, color: AppTheme.primaryEmerald, size: 24),
-                const SizedBox(width: 12),
+                Icon(Icons.shield_rounded, color: AppTheme.accentGold, size: 26),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Segurança de Nível Bancário',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      Text(
+                        'Proteção Bancária Smart Cash',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         'Biometria SCVD (CEDSIF) • PIN 4 dígitos • Auditoria SHA-256',
-                        style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                        style: TextStyle(color: Colors.white70, fontSize: 11.5),
                       ),
                     ],
                   ),
@@ -304,8 +331,8 @@ class _BankEntryPageState extends State<BankEntryPage> {
   }
 }
 
-class _BankHeroHeader extends StatelessWidget {
-  const _BankHeroHeader({
+class _BimStyleHeader extends StatelessWidget {
+  const _BimStyleHeader({
     required this.hasAccount,
     required this.userName,
     required this.onSettingsTap,
@@ -319,16 +346,16 @@ class _BankHeroHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(22, MediaQuery.of(context).padding.top + 14, 16, 26),
+      padding: EdgeInsets.fromLTRB(22, MediaQuery.of(context).padding.top + 14, 16, 28),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF073B2E), AppTheme.primaryEmerald, AppTheme.secondaryEmerald],
+          colors: [AppTheme.deepCrimson, AppTheme.primaryCrimson, AppTheme.vibrantRose],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(28),
-          bottomRight: Radius.circular(28),
+          bottomLeft: Radius.circular(30),
+          bottomRight: Radius.circular(30),
         ),
       ),
       child: Column(
@@ -337,13 +364,12 @@ class _BankHeroHeader extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: AppTheme.accentGold.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.accentGold.withValues(alpha: 0.6)),
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.account_balance, color: AppTheme.accentGold, size: 22),
+                child: const Icon(Icons.account_balance, color: Colors.white, size: 22),
               ),
               const SizedBox(width: 10),
               const Expanded(
@@ -353,7 +379,7 @@ class _BankHeroHeader extends StatelessWidget {
                     Text(
                       'BANCO SMART',
                       style: TextStyle(
-                        color: AppTheme.accentGold,
+                        color: Color(0xFFFFD6E5),
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.4,
@@ -363,8 +389,8 @@ class _BankHeroHeader extends StatelessWidget {
                       'Smart Cash',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ],
@@ -373,26 +399,28 @@ class _BankHeroHeader extends StatelessWidget {
               IconButton(
                 tooltip: 'Configurar URL da API',
                 onPressed: onSettingsTap,
-                icon: const Icon(Icons.tune, color: Colors.white70),
+                icon: const Icon(Icons.tune, color: Colors.white),
               ),
             ],
           ),
           const SizedBox(height: 18),
           Text(
-            hasAccount ? 'Bem-vindo de volta,\n${userName ?? "Cliente FAE"}' : 'Crédito Consignado\n100% Digital ao FAE',
+            hasAccount
+                ? 'Olá, ${userName ?? "Cliente FAE"}'
+                : 'O seu Banco Digital\nsempre consigo',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
+              fontSize: 23,
+              fontWeight: FontWeight.w900,
+              height: 1.18,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             hasAccount
-                ? 'A sua conta Smart Cash está protegida por PIN e validação SCVD.'
-                : 'Consulte a sua margem no Estado, simule e receba sem sair de casa.',
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ? 'Aceda à sua conta FAE com o seu PIN pessoal.'
+                : 'Crédito consignado ao FAE com validação biométrica no SCVD.',
+            style: const TextStyle(color: Color(0xFFFFE4EE), fontSize: 13),
           ),
         ],
       ),
@@ -400,11 +428,12 @@ class _BankHeroHeader extends StatelessWidget {
   }
 }
 
-class _QuickServiceTile extends StatelessWidget {
-  const _QuickServiceTile({
+class _ColorQuickTile extends StatelessWidget {
+  const _ColorQuickTile({
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.bg,
     required this.color,
     required this.onTap,
   });
@@ -412,6 +441,7 @@ class _QuickServiceTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final Color bg;
   final Color color;
   final VoidCallback onTap;
 
@@ -428,14 +458,11 @@ class _QuickServiceTile extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 22),
+                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+                child: Icon(icon, color: color, size: 24),
               ),
               const SizedBox(height: 12),
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
               const SizedBox(height: 2),
               Text(subtitle, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
             ],
@@ -467,19 +494,19 @@ class _PinKeypad extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: row.map((key) {
-              if (key.isEmpty) return const SizedBox(width: 68, height: 56);
+              if (key.isEmpty) return const SizedBox(width: 70, height: 56);
               if (key == 'del') {
                 return SizedBox(
-                  width: 68,
+                  width: 70,
                   height: 56,
                   child: IconButton(
                     onPressed: onBackspace,
-                    icon: const Icon(Icons.backspace_outlined),
+                    icon: const Icon(Icons.backspace_outlined, color: AppTheme.primaryCrimson),
                   ),
                 );
               }
               return SizedBox(
-                width: 68,
+                width: 70,
                 height: 56,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -488,14 +515,11 @@ class _PinKeypad extends StatelessWidget {
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
-                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      side: const BorderSide(color: Color(0xFFE5E7EB)),
                     ),
                   ),
                   onPressed: () => onDigit(key),
-                  child: Text(
-                    key,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
+                  child: Text(key, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                 ),
               );
             }).toList(),
