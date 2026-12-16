@@ -68,20 +68,20 @@ class _BankEntryPageState extends State<BankEntryPage> {
               runSpacing: 6,
               children: [
                 ActionChip(
+                  label: const Text('Wi-Fi :8080'),
+                  onPressed: () => controller.text = 'http://192.168.1.200:8080',
+                ),
+                ActionChip(
+                  label: const Text('Wi-Fi :8081'),
+                  onPressed: () => controller.text = 'http://192.168.1.200:8081',
+                ),
+                ActionChip(
                   label: const Text('Emulador :8080'),
                   onPressed: () => controller.text = 'http://10.0.2.2:8080',
                 ),
                 ActionChip(
-                  label: const Text('Emulador :8081'),
-                  onPressed: () => controller.text = 'http://10.0.2.2:8081',
-                ),
-                ActionChip(
                   label: const Text('Localhost :8080'),
                   onPressed: () => controller.text = 'http://localhost:8080',
-                ),
-                ActionChip(
-                  label: const Text('Localhost :8081'),
-                  onPressed: () => controller.text = 'http://localhost:8081',
                 ),
               ],
             ),
