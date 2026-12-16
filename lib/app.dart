@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/network/smart_api_client.dart';
 import 'core/session/app_session.dart';
 import 'core/theme/app_theme.dart';
-import 'features/onboarding/presentation/pages/welcome_page.dart';
+import 'features/auth/presentation/pages/bank_entry_page.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -32,10 +32,10 @@ class _AppState extends State<App> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Smart Cash',
+      title: 'Smart Cash — Banco Smart',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: WelcomePage(session: _session, apiClient: _apiClient),
+      home: BankEntryPage(session: _session, apiClient: _apiClient),
     );
   }
 }
