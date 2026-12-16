@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/models/smart_models.dart';
 import '../../../../core/network/smart_api_client.dart';
 import '../../../../core/session/app_session.dart';
 import '../../../credit/presentation/pages/credit_simulator_page.dart';
+import '../../../liveness/presentation/pages/liveness_capture_page.dart';
 
 class ScvdAuthPage extends StatefulWidget {
   const ScvdAuthPage({
@@ -24,11 +24,10 @@ class ScvdAuthPage extends StatefulWidget {
 
 class _ScvdAuthPageState extends State<ScvdAuthPage> {
   final _nuitCtrl = TextEditingController();
-  final _picker = ImagePicker();
 
   FaeProfile? _lookupProfile;
   Uint8List? _selfieBytes;
-  String _selfieFilename = 'selfie.jpg';
+  String _selfieFilename = 'liveness_selfie.jpg';
   bool _loadingLookup = false;
   bool _loadingBio = false;
   String? _error;
@@ -60,23 +59,20 @@ class _ScvdAuthPageState extends State<ScvdAuthPage> {
     }
   }
 
-  Future<void> _captureSelfie(ImageSource source) async {
-    try {
-      final picked = await _picker.pickImage(
-        source: source,
-        preferredCameraDevice: CameraDevice.front,
-        imageQuality: 85,
-      );
-      if (picked == null) return;
-      final bytes = await picked.readAsBytes();
-      setState(() {
-        _selfieBytes = bytes;
-        _selfieFilename = picked.name;
-        _error = null;
-      });
-    } catch (e) {
-      setState(() => _error = 'Não foi possível aceder à câmara/galeria: $e');
-    }
+  Future<void> _startStrongLiveness() async {
+    if (_lookupProfile == null) return;
+    final result = await Navigator.push<LivenessCaptureResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LivenessCapturePage(nuit: _lookupProfile!.nuit),
+      ),
+    );
+    if (result == null) return;
+    setState(() {
+      _selfieBytes = result.imageBytes;
+      _selfieFilename = result.filename;
+      _error = null;
+    });
   }
 
   Future<void> _verifyBiometrics() async {
@@ -251,24 +247,17 @@ class _ScvdAuthPageState extends State<ScvdAuthPage> {
                           ),
                         ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _captureSelfie(ImageSource.camera),
-                              icon: const Icon(Icons.camera_alt_outlined),
-                              label: const Text('Tirar Selfie'),
-                            ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _startStrongLiveness,
+                          icon: const Icon(Icons.face_retouching_natural),
+                          label: Text(
+                            _selfieBytes != null
+                                ? 'Prova de Vida Aprovada (Repetir ao Vivo)'
+                                : 'Iniciar Prova de Vida Forte (Apenas Câmara)',
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _captureSelfie(ImageSource.gallery),
-                              icon: const Icon(Icons.photo_library_outlined),
-                              label: const Text('Galeria'),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 14),
                       SizedBox(

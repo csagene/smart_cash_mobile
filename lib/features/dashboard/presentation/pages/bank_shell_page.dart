@@ -455,6 +455,13 @@ class _BankShellPageState extends State<BankShellPage> {
                 ],
               ),
             ),
+            const SizedBox(height: 24),
+            Center(
+              child: Text(
+                '© 2026 Banco Smart • Todos os direitos reservados',
+                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+              ),
+            ),
           ],
         ),
       ),

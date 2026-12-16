@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/network/smart_api_client.dart';
 import '../../../../core/session/app_session.dart';
+import '../../../liveness/presentation/pages/liveness_capture_page.dart';
 
 class FaeOtpApprovalPage extends StatefulWidget {
   const FaeOtpApprovalPage({
@@ -28,7 +28,6 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
   late final TextEditingController _tokenCtrl;
   late final TextEditingController _nuitCtrl;
   final _otpCtrl = TextEditingController();
-  final _picker = ImagePicker();
 
   Uint8List? _selfieBytes;
   bool _biometricsVerified = false;
@@ -53,15 +52,17 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
     super.dispose();
   }
 
-  Future<void> _pickSelfie() async {
-    final picked = await _picker.pickImage(
-      source: ImageSource.camera,
-      preferredCameraDevice: CameraDevice.front,
-      imageQuality: 85,
+  Future<void> _startStrongLiveness() async {
+    final nuit = _nuitCtrl.text.trim().isNotEmpty ? _nuitCtrl.text.trim() : 'FAE';
+    final result = await Navigator.push<LivenessCaptureResult>(
+      context,
+      MaterialPageRoute(builder: (_) => LivenessCapturePage(nuit: nuit)),
     );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    setState(() => _selfieBytes = bytes);
+    if (result == null) return;
+    setState(() {
+      _selfieBytes = result.imageBytes;
+      _error = null;
+    });
   }
 
   Future<void> _verifyLinkBiometrics() async {
@@ -71,16 +72,19 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
       setState(() => _error = 'Informe o Token do Link Seguro e o NUIT do FAE.');
       return;
     }
+    if (_selfieBytes == null) {
+      setState(() => _error = 'Conclua obrigatoriamente a Prova de Vida Forte ao vivo antes de validar.');
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final bytes = _selfieBytes ?? Uint8List.fromList('demo-selfie'.codeUnits);
       await widget.apiClient.verifyWebApprovalBiometrics(
         token: token,
         faeNuit: nuit,
-        imageBytes: bytes,
+        imageBytes: _selfieBytes!,
       );
       setState(() => _biometricsVerified = true);
     } catch (e) {
@@ -177,9 +181,13 @@ class _FaeOtpApprovalPageState extends State<FaeOtpApprovalPage> {
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
-                        onPressed: _pickSelfie,
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: Text(_selfieBytes != null ? 'Selfie capturada' : 'Capturar Selfie ao Vivo'),
+                        onPressed: _startStrongLiveness,
+                        icon: const Icon(Icons.face_retouching_natural),
+                        label: Text(
+                          _selfieBytes != null
+                              ? 'Prova de Vida Aprovada (Repetir ao Vivo)'
+                              : 'Iniciar Prova de Vida Forte (Câmara)',
+                        ),
                       ),
                       const SizedBox(height: 10),
                       SizedBox(

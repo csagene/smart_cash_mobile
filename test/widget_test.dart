@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_cash_mobile/app.dart';
 
 void main() {
-  testWidgets('Bank entry page shows direct FAE NUIT + Face SCVD login', (
+  testWidgets('Bank entry page shows centered Step 1 NUIT screen with copyright', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const App());
@@ -10,9 +10,9 @@ void main() {
 
     expect(find.text('BANCO SMART'), findsOneWidget);
     expect(find.text('Smart Cash'), findsOneWidget);
-    expect(find.text('Acesso Direto FAE (NUIT + Face)'), findsOneWidget);
-    expect(find.text('Entrar com Face (SCVD)'), findsOneWidget);
-    expect(find.text('Modo Agente'), findsOneWidget);
-    expect(find.text('Aprovar OTP'), findsOneWidget);
+    expect(find.text('1. NUIT'), findsOneWidget);
+    expect(find.text('2. Face SCVD'), findsOneWidget);
+    expect(find.text('Continuar'), findsOneWidget);
+    expect(find.text('© 2026 Banco Smart • Todos os direitos reservados'), findsOneWidget);
   });
 }

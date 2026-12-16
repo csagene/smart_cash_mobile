@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/models/smart_models.dart';
 import '../../../../core/network/smart_api_client.dart';
@@ -10,8 +9,11 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../agent/presentation/pages/agent_login_page.dart';
 import '../../../approval/presentation/pages/fae_otp_approval_page.dart';
 import '../../../dashboard/presentation/pages/bank_shell_page.dart';
+import '../../../liveness/presentation/pages/liveness_capture_page.dart';
 
-/// Ecrã Principal Bancário — Entrada Direta do FAE com NUIT + Face (SCVD).
+/// Ecrã Principal Bancário em 2 Passos (Centralizado):
+/// Passo 1: Introduzir NUIT e confirmar FAE no SCVD
+/// Passo 2: Validação Facial (Selfie) no SCVD e entrada direta no Dashboard
 class BankEntryPage extends StatefulWidget {
   const BankEntryPage({
     super.key,
@@ -27,14 +29,14 @@ class BankEntryPage extends StatefulWidget {
 }
 
 class _BankEntryPageState extends State<BankEntryPage> {
+  int _step = 0; // 0 = NUIT, 1 = Face SCVD
   final _nuitCtrl = TextEditingController();
-  final _picker = ImagePicker();
 
   FaeProfile? _lookupProfile;
   Uint8List? _selfieBytes;
-  String _selfieFilename = 'selfie.jpg';
-  bool _loadingLookup = false;
-  bool _loadingFace = false;
+  String _selfieFilename = 'liveness_selfie.jpg';
+  bool _livenessPassed = false;
+  bool _loading = false;
   String? _error;
 
   @override
@@ -73,64 +75,59 @@ class _BankEntryPageState extends State<BankEntryPage> {
     );
   }
 
-  Future<void> _lookupNuit() async {
+  Future<void> _continueWithNuit() async {
     final nuit = _nuitCtrl.text.trim();
     if (nuit.length < 9) {
       setState(() => _error = 'Introduza um NUIT válido (9 dígitos).');
       return;
     }
     setState(() {
-      _loadingLookup = true;
+      _loading = true;
       _error = null;
-      _lookupProfile = null;
     });
     try {
       final profile = await widget.apiClient.lookupFaeByNuit(nuit);
-      setState(() => _lookupProfile = profile);
+      setState(() {
+        _lookupProfile = profile;
+        _step = 1;
+      });
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
-      if (mounted) setState(() => _loadingLookup = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _pickSelfie(ImageSource source) async {
-    try {
-      final picked = await _picker.pickImage(
-        source: source,
-        preferredCameraDevice: CameraDevice.front,
-        imageQuality: 85,
-      );
-      if (picked == null) return;
-      final bytes = await picked.readAsBytes();
-      setState(() {
-        _selfieBytes = bytes;
-        _selfieFilename = picked.name;
-        _error = null;
-      });
-    } catch (e) {
-      setState(() => _error = 'Não foi possível aceder à câmara/galeria: $e');
-    }
+  Future<void> _startStrongLiveness() async {
+    if (_lookupProfile == null) return;
+    final result = await Navigator.push<LivenessCaptureResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LivenessCapturePage(nuit: _lookupProfile!.nuit),
+      ),
+    );
+    if (result == null) return;
+    setState(() {
+      _selfieBytes = result.imageBytes;
+      _selfieFilename = result.filename;
+      _livenessPassed = true;
+      _error = null;
+    });
   }
 
   Future<void> _enterWithFaceScvd() async {
-    final nuit = _nuitCtrl.text.trim();
-    if (nuit.length < 9) {
-      setState(() => _error = 'Introduza o seu NUIT (9 dígitos).');
-      return;
-    }
-    if (_selfieBytes == null) {
-      setState(() => _error = 'Capture a sua foto facial para autenticação no SCVD.');
+    if (_lookupProfile == null || _selfieBytes == null || !_livenessPassed) {
+      setState(() => _error = 'Conclua primeiro a Prova de Vida Ativa (câmara ao vivo).');
       return;
     }
     setState(() {
-      _loadingFace = true;
+      _loading = true;
       _error = null;
     });
     try {
       widget.session.setAgentSession(null);
       final verified = await widget.apiClient.verifyBiometricsMultipart(
-        nuit: nuit,
+        nuit: _lookupProfile!.nuit,
         imageBytes: _selfieBytes!,
         filename: _selfieFilename,
       );
@@ -148,7 +145,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
-      if (mounted) setState(() => _loadingFace = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -168,11 +165,11 @@ class _BankEntryPageState extends State<BankEntryPage> {
               gradient: LinearGradient(
                 colors: [
                   AppTheme.deepNavy.withValues(alpha: 0.78),
-                  AppTheme.primaryNavy.withValues(alpha: 0.60),
-                  AppTheme.brandOrangeDark.withValues(alpha: 0.42),
+                  AppTheme.primaryNavy.withValues(alpha: 0.62),
+                  AppTheme.brandOrangeDark.withValues(alpha: 0.40),
                   AppTheme.deepNavy.withValues(alpha: 0.94),
                 ],
-                stops: const [0.0, 0.34, 0.66, 1.0],
+                stops: const [0.0, 0.35, 0.68, 1.0],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
@@ -187,14 +184,14 @@ class _BankEntryPageState extends State<BankEntryPage> {
                     child: IntrinsicHeight(
                       child: Column(
                         children: [
-                          // Cabeçalho com Logotipo Laranja Banco Smart
+                          // Topo: Logotipo Laranja Banco Smart
                           Padding(
                             padding: const EdgeInsets.fromLTRB(22, 14, 16, 8),
                             child: Row(
                               children: [
                                 Container(
-                                  width: 52,
-                                  height: 52,
+                                  width: 50,
+                                  height: 50,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
@@ -252,9 +249,10 @@ class _BankEntryPageState extends State<BankEntryPage> {
                             ),
                           ),
 
-                          const Spacer(),
+                          // Espaço flexível superior para centralizar o cartão no ecrã
+                          const Spacer(flex: 2),
 
-                          // Mensagem Hero
+                          // Mensagem de Boas-vindas fora do card (sobre a fotografia)
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 24),
                             child: Align(
@@ -263,10 +261,10 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Crédito Digital\npara Funcionários do Estado',
+                                    'Bem-vindo ao Smart Cash',
                                     style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 23,
+                                      fontSize: 24,
                                       fontWeight: FontWeight.w900,
                                       height: 1.15,
                                       shadows: [
@@ -274,23 +272,27 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                       ],
                                     ),
                                   ),
-                                  SizedBox(height: 6),
+                                  SizedBox(height: 5),
                                   Text(
-                                    'Entre diretamente com o seu NUIT e Reconhecimento Facial (SCVD)',
-                                    style: TextStyle(color: Color(0xFFFFE5D0), fontSize: 12.5, fontWeight: FontWeight.w500),
+                                    'Crédito Digital para Funcionários do Estado • Validação SCVD',
+                                    style: TextStyle(
+                                      color: Color(0xFFFFE5D0),
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
 
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
 
-                          // Cartão Direto: NUIT + Face (SCVD)
+                          // Cartão Central em 2 Passos (Passo 1: NUIT → Passo 2: Face SCVD)
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
                             child: Container(
-                              padding: const EdgeInsets.all(20),
+                              padding: const EdgeInsets.all(22),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.96),
                                 borderRadius: BorderRadius.circular(24),
@@ -306,140 +308,137 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text(
-                                    'Acesso Direto FAE (NUIT + Face)',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppTheme.primaryNavy,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
+                                  // Indicador de 2 passos
                                   Row(
                                     children: [
-                                      Expanded(
-                                        child: TextField(
-                                          controller: _nuitCtrl,
-                                          keyboardType: TextInputType.number,
-                                          decoration: const InputDecoration(
-                                            labelText: 'NUIT do FAE',
-                                            hintText: 'Ex.: 100379120',
-                                            prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.brandOrange),
-                                          ),
-                                        ),
-                                      ),
+                                      _StepPill(label: '1. NUIT', active: _step == 0, completed: _step > 0),
                                       const SizedBox(width: 8),
-                                      SizedBox(
-                                        height: 52,
-                                        child: OutlinedButton(
-                                          style: OutlinedButton.styleFrom(
-                                            minimumSize: const Size(64, 52),
-                                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                                          ),
-                                          onPressed: _loadingLookup ? null : _lookupNuit,
-                                          child: _loadingLookup
-                                              ? const SizedBox(
-                                                  width: 18,
-                                                  height: 18,
-                                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                                )
-                                              : const Icon(Icons.search, color: AppTheme.brandOrange),
-                                        ),
-                                      ),
+                                      _StepPill(label: '2. Face SCVD', active: _step == 1, completed: false),
                                     ],
                                   ),
-                                  if (_lookupProfile != null) ...[
-                                    const SizedBox(height: 10),
-                                    Container(
-                                      padding: const EdgeInsets.all(10),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFECFDF5),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const Icon(Icons.verified, color: Color(0xFF059669), size: 20),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              '${_lookupProfile!.fullName} • ${_lookupProfile!.employerEntity}',
-                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                                            ),
-                                          ),
-                                        ],
+                                  const SizedBox(height: 16),
+
+                                  if (_step == 0) ...[
+                                    Text(
+                                      'Introduza o seu NUIT de Funcionário Público para continuar.',
+                                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppTheme.primaryNavy),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    TextField(
+                                      controller: _nuitCtrl,
+                                      keyboardType: TextInputType.number,
+                                      textInputAction: TextInputAction.done,
+                                      onSubmitted: (_) => _continueWithNuit(),
+                                      decoration: const InputDecoration(
+                                        labelText: 'NUIT do FAE',
+                                        hintText: 'Ex.: 100379120',
+                                        prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.brandOrange),
                                       ),
                                     ),
-                                  ],
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: OutlinedButton.icon(
-                                          onPressed: () => _pickSelfie(ImageSource.camera),
-                                          icon: const Icon(Icons.camera_alt_outlined, color: AppTheme.brandOrange),
-                                          label: Text(_selfieBytes != null ? 'Selfie OK' : 'Tirar Selfie'),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: OutlinedButton.icon(
-                                          onPressed: () => _pickSelfie(ImageSource.gallery),
-                                          icon: const Icon(Icons.photo_library_outlined, color: AppTheme.primaryNavy),
-                                          label: const Text('Galeria'),
-                                        ),
-                                      ),
+                                    if (_error != null) ...[
+                                      const SizedBox(height: 10),
+                                      Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
                                     ],
-                                  ),
-                                  if (_error != null) ...[
-                                    const SizedBox(height: 10),
-                                    Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
-                                  ],
-                                  const SizedBox(height: 14),
-                                  Container(
-                                    width: double.infinity,
-                                    height: 50,
-                                    decoration: BoxDecoration(
-                                      gradient: AppTheme.orangeGradient,
-                                      borderRadius: BorderRadius.circular(14),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppTheme.brandOrange.withValues(alpha: 0.35),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
+                                    const SizedBox(height: 18),
+                                    _OrangeGradientButton(
+                                      loading: _loading,
+                                      icon: Icons.arrow_forward_rounded,
+                                      label: _loading ? 'A consultar SCVD...' : 'Continuar',
+                                      onPressed: _continueWithNuit,
+                                    ),
+                                  ] else ...[
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          'Validação Facial (SCVD)',
+                                          style: TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w900,
+                                            color: AppTheme.primaryNavy,
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => setState(() {
+                                            _step = 0;
+                                            _error = null;
+                                          }),
+                                          child: const Text('Alterar NUIT'),
                                         ),
                                       ],
                                     ),
-                                    child: ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.transparent,
-                                        shadowColor: Colors.transparent,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    if (_lookupProfile != null)
+                                      Container(
+                                        padding: const EdgeInsets.all(10),
+                                        margin: const EdgeInsets.only(bottom: 12),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFECFDF5),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.verified, color: Color(0xFF059669), size: 20),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                '${_lookupProfile!.fullName}\n${_lookupProfile!.employerEntity} • NUIT ${_lookupProfile!.nuit}',
+                                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      onPressed: _loadingFace ? null : _enterWithFaceScvd,
-                                      icon: _loadingFace
-                                          ? const SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                            )
-                                          : const Icon(Icons.face_retouching_natural),
-                                      label: Text(
-                                        _loadingFace ? 'A validar no SCVD...' : 'Entrar com Face (SCVD)',
-                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                    if (_selfieBytes != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 12),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(14),
+                                          child: Image.memory(
+                                            _selfieBytes!,
+                                            height: 140,
+                                            width: double.infinity,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        ),
+                                      ),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: OutlinedButton.icon(
+                                        onPressed: _startStrongLiveness,
+                                        icon: Icon(
+                                          _livenessPassed ? Icons.verified_user : Icons.face_retouching_natural,
+                                          color: _livenessPassed ? const Color(0xFF059669) : AppTheme.brandOrange,
+                                        ),
+                                        label: Text(
+                                          _livenessPassed
+                                              ? 'Prova de Vida Aprovada (Repetir ao Vivo)'
+                                              : 'Iniciar Prova de Vida Forte (Câmara)',
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                    if (_error != null) ...[
+                                      const SizedBox(height: 10),
+                                      Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
+                                    ],
+                                    const SizedBox(height: 16),
+                                    _OrangeGradientButton(
+                                      loading: _loading,
+                                      icon: Icons.face_retouching_natural,
+                                      label: _loading ? 'A validar no SCVD...' : 'Entrar com Face (SCVD)',
+                                      onPressed: _enterWithFaceScvd,
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
                           ),
 
-                          const SizedBox(height: 12),
+                          // Espaço flexível inferior para manter o cartão centralizado
+                          const Spacer(flex: 3),
 
                           // Barra de Atalhos Rápidos no Rodapé
                           Container(
-                            margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                            margin: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                             decoration: BoxDecoration(
                               color: AppTheme.deepNavy.withValues(alpha: 0.78),
@@ -489,6 +488,19 @@ class _BankEntryPageState extends State<BankEntryPage> {
                               ],
                             ),
                           ),
+
+                          // Copyright institucional no rodapé
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              '© 2026 Banco Smart • Todos os direitos reservados',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -498,6 +510,96 @@ class _BankEntryPageState extends State<BankEntryPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StepPill extends StatelessWidget {
+  const _StepPill({
+    required this.label,
+    required this.active,
+    required this.completed,
+  });
+
+  final String label;
+  final bool active;
+  final bool completed;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = completed
+        ? const Color(0xFFECFDF5)
+        : (active ? AppTheme.orangeSoft : const Color(0xFFF1F5F9));
+    final fg = completed
+        ? const Color(0xFF059669)
+        : (active ? AppTheme.brandOrangeDark : const Color(0xFF64748B));
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: active ? AppTheme.brandOrange : Colors.transparent),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrangeGradientButton extends StatelessWidget {
+  const _OrangeGradientButton({
+    required this.loading,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final bool loading;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      height: 50,
+      decoration: BoxDecoration(
+        gradient: AppTheme.orangeGradient,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.brandOrange.withValues(alpha: 0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        onPressed: loading ? null : onPressed,
+        icon: loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              )
+            : Icon(icon),
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+        ),
       ),
     );
   }
