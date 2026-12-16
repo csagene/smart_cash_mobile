@@ -21,7 +21,7 @@ class ApiException implements Exception {
 class SmartApiClient {
   SmartApiClient(this.session);
 
-  static const Duration _timeout = Duration(seconds: 15);
+  static const Duration _timeout = Duration(seconds: 35);
   final AppSession session;
 
   Future<T> _guard<T>(String label, Future<T> Function() action) async {
