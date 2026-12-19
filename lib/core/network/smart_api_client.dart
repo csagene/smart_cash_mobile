@@ -124,11 +124,25 @@ class SmartApiClient {
     return FaeProfile.fromJson(body['data'] as Map<String, dynamic>);
   });
 
-  /// Passo 3 — Simular Crédito Consignado FAE
+  /// Passo 3a — Obter Catálogo de Parâmetros de Crédito do Banco Smart
+  Future<SimulationCatalog> fetchSimulationCatalog() =>
+      _guard('GET /api/v1/simulations/parameters', () async {
+        final res = await http.get(
+          _uri('/api/v1/simulations/parameters'),
+          headers: _jsonHeaders(),
+        );
+        final body = _parseBody(res);
+        return SimulationCatalog.fromJson(body['data'] as Map<String, dynamic>);
+      });
+
+  /// Passo 3 — Simular Crédito Consignado FAE (Parametrizado Banco Smart)
   Future<SimulationResult> simulateCredit({
     required double requestedAmountMzn,
     required int termMonths,
     required double availableMarginMzn,
+    String? productCode,
+    int? creditTypeId,
+    double? monthlySalaryMzn,
   }) => _guard('POST /api/v1/simulations', () async {
     final res = await http.post(
       _uri('/api/v1/simulations'),
@@ -138,6 +152,9 @@ class SmartApiClient {
         'termMonths': termMonths,
         'availableMarginMzn': availableMarginMzn,
         'operationType': 'NEW_LOAN',
+        if (productCode != null && productCode.isNotEmpty) 'productCode': productCode,
+        'creditTypeId': ?creditTypeId,
+        if (monthlySalaryMzn != null && monthlySalaryMzn > 0) 'monthlySalaryMzn': monthlySalaryMzn,
       }),
     );
     final body = _parseBody(res);
@@ -176,6 +193,7 @@ class SmartApiClient {
     required String disbursementChannel,
     required String destinationAccountOrPhone,
     String? agentCode,
+    String? productCode,
   }) => _guard('POST /api/v1/credits', () async {
     final idempotencyKey = 'MOB-${DateTime.now().millisecondsSinceEpoch}';
     final res = await http.post(
@@ -189,6 +207,7 @@ class SmartApiClient {
         'destinationAccountOrPhone': destinationAccountOrPhone,
         'operationType': 'NEW_LOAN',
         if (agentCode != null && agentCode.isNotEmpty) 'agentCode': agentCode,
+        if (productCode != null && productCode.isNotEmpty) 'productCode': productCode,
       }),
     );
     final body = _parseBody(res);

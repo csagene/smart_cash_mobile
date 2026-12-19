@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/models/smart_models.dart';
 import '../../../../core/network/smart_api_client.dart';
 import '../../../../core/session/app_session.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -7,10 +8,11 @@ import '../../../agent/presentation/pages/agent_login_page.dart';
 import '../../../approval/presentation/pages/fae_otp_approval_page.dart';
 import '../../../dashboard/presentation/pages/bank_shell_page.dart';
 import '../../../liveness/presentation/pages/liveness_capture_page.dart';
+import '../../../liveness/presentation/widgets/embedded_liveness_camera.dart';
 
-/// Ecrã Principal Bancário:
-/// Passo 1: Introduzir NUIT -> ao validar, abre IMEDIATAMENTE a câmara ao vivo (Liveness Real ML Kit)
-/// Passo 2: Após captura automática ao vivo, autentica e entra direto no Dashboard Bancário.
+/// Ecrã Principal Bancário em 2 Passos dentro do mesmo Card Central:
+/// Passo 1: Introduzir NUIT -> valida e troca diretamente para o Passo 2 no mesmo card
+/// Passo 2: Câmara ao Vivo + Liveness Real ML Kit embutida no card -> captura automática -> Dashboard
 class BankEntryPage extends StatefulWidget {
   const BankEntryPage({
     super.key,
@@ -26,7 +28,9 @@ class BankEntryPage extends StatefulWidget {
 }
 
 class _BankEntryPageState extends State<BankEntryPage> {
+  int _step = 0; // 0 = NUIT, 1 = Câmara Liveness embutida no mesmo card
   final _nuitCtrl = TextEditingController();
+  FaeProfile? _lookupProfile;
   bool _loading = false;
   String _loadingLabel = 'A verificar dados...';
   String? _error;
@@ -96,8 +100,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
     );
   }
 
-  /// Passo 1 -> valida NUIT -> abre IMEDIATAMENTE a câmara ao vivo (Liveness Real ML Kit)
-  /// -> ao capturar automaticamente, valida identidade e abre o Dashboard.
+  /// Passo 1: Valida NUIT e avança diretamente para a Câmara Liveness no Passo 2 do mesmo card.
   Future<void> _continueWithNuit() async {
     final nuit = _nuitCtrl.text.trim();
     if (nuit.length < 9) {
@@ -114,31 +117,34 @@ class _BankEntryPageState extends State<BankEntryPage> {
     try {
       final profile = await widget.apiClient.lookupFaeByNuit(nuit);
       if (!mounted) return;
-      setState(() => _loading = false);
-
-      // Vai IMEDIATAMENTE para a tela de Câmara ao Vivo + Liveness Real (sem cartão "NUIT aceite")
-      final livenessResult = await Navigator.push<LivenessCaptureResult>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => LivenessCapturePage(nuit: profile.nuit),
-        ),
-      );
-      if (livenessResult == null || !mounted) return;
-
       setState(() {
-        _loading = true;
-        _loadingLabel = 'A validar identidade facial...';
-        _error = null;
+        _lookupProfile = profile;
+        _step = 1;
       });
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
+  /// Passo 2: Chamado automaticamente assim que o ML Kit confirma anti-spoofing e captura a foto ao vivo.
+  Future<void> _onLiveFaceCaptured(LivenessCaptureResult result) async {
+    if (_lookupProfile == null || !mounted) return;
+    setState(() {
+      _loading = true;
+      _loadingLabel = 'A validar identidade facial...';
+      _error = null;
+    });
+
+    try {
       widget.session.setAgentSession(null);
       final verified = await widget.apiClient.verifyBiometricsMultipart(
-        nuit: profile.nuit,
-        imageBytes: livenessResult.imageBytes,
-        filename: livenessResult.filename,
+        nuit: _lookupProfile!.nuit,
+        imageBytes: result.imageBytes,
+        filename: result.filename,
       );
       widget.session.setFaeProfile(verified);
-
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -150,9 +156,12 @@ class _BankEntryPageState extends State<BankEntryPage> {
         ),
       );
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -294,7 +303,7 @@ class _BankEntryPageState extends State<BankEntryPage> {
 
                           const SizedBox(height: 16),
 
-                          // Cartão Central Limpo — Passo 1: NUIT
+                          // Cartão Central em 2 Passos (Passo 1: NUIT | Passo 2: Câmara Liveness Embutida)
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 22),
                             child: Container(
@@ -314,74 +323,119 @@ class _BankEntryPageState extends State<BankEntryPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Row(
+                                  Row(
                                     children: [
-                                      _StepPill(label: '1. NUIT', active: true),
-                                      SizedBox(width: 8),
-                                      _StepPill(label: '2. Reconhecimento Facial', active: false),
+                                      _StepPill(label: '1. NUIT', active: _step == 0, completed: _step > 0),
+                                      const SizedBox(width: 8),
+                                      _StepPill(label: '2. Reconhecimento Facial', active: _step == 1, completed: false),
                                     ],
                                   ),
                                   const SizedBox(height: 16),
-                                  const Text(
-                                    'Introduza o seu NUIT de Funcionário Público para continuar.',
-                                    style: TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.primaryNavy,
+
+                                  if (_step == 0) ...[
+                                    const Text(
+                                      'Introduza o seu NUIT de Funcionário Público para continuar.',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.primaryNavy,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  TextField(
-                                    controller: _nuitCtrl,
-                                    keyboardType: TextInputType.number,
-                                    textInputAction: TextInputAction.done,
-                                    onSubmitted: (_) => _continueWithNuit(),
-                                    decoration: const InputDecoration(
-                                      labelText: 'NUIT do FAE',
-                                      hintText: 'Ex.: 100379120',
-                                      prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.brandOrange),
+                                    const SizedBox(height: 14),
+                                    TextField(
+                                      controller: _nuitCtrl,
+                                      keyboardType: TextInputType.number,
+                                      textInputAction: TextInputAction.done,
+                                      onSubmitted: (_) => _continueWithNuit(),
+                                      decoration: const InputDecoration(
+                                        labelText: 'NUIT do FAE',
+                                        hintText: 'Ex.: 100379120',
+                                        prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.brandOrange),
+                                      ),
                                     ),
-                                  ),
-                                  if (_error != null) ...[
-                                    const SizedBox(height: 10),
-                                    Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
-                                  ],
-                                  const SizedBox(height: 18),
-                                  Container(
-                                    width: double.infinity,
-                                    height: 50,
-                                    decoration: BoxDecoration(
-                                      gradient: AppTheme.orangeGradient,
-                                      borderRadius: BorderRadius.circular(14),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppTheme.brandOrange.withValues(alpha: 0.35),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
+                                    if (_error != null) ...[
+                                      const SizedBox(height: 10),
+                                      Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
+                                    ],
+                                    const SizedBox(height: 18),
+                                    Container(
+                                      width: double.infinity,
+                                      height: 50,
+                                      decoration: BoxDecoration(
+                                        gradient: AppTheme.orangeGradient,
+                                        borderRadius: BorderRadius.circular(14),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppTheme.brandOrange.withValues(alpha: 0.35),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ElevatedButton.icon(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.transparent,
+                                          shadowColor: Colors.transparent,
+                                          foregroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                         ),
-                                      ],
-                                    ),
-                                    child: ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.transparent,
-                                        shadowColor: Colors.transparent,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                      ),
-                                      onPressed: _loading ? null : _continueWithNuit,
-                                      icon: _loading
-                                          ? const SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                            )
-                                          : const Icon(Icons.arrow_forward_rounded),
-                                      label: Text(
-                                        _loading ? _loadingLabel : 'Continuar',
-                                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+                                        onPressed: _loading ? null : _continueWithNuit,
+                                        icon: _loading
+                                            ? const SizedBox(
+                                                width: 18,
+                                                height: 18,
+                                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                              )
+                                            : const Icon(Icons.arrow_forward_rounded),
+                                        label: Text(
+                                          _loading ? _loadingLabel : 'Continuar',
+                                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ] else ...[
+                                    if (_loading)
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(vertical: 32),
+                                        child: Center(
+                                          child: Column(
+                                            children: [
+                                              const CircularProgressIndicator(color: AppTheme.brandOrange),
+                                              const SizedBox(height: 14),
+                                              Text(
+                                                _loadingLabel,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppTheme.primaryNavy,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      EmbeddedLivenessCamera(
+                                        nuit: _lookupProfile?.nuit ?? _nuitCtrl.text.trim(),
+                                        onCaptured: _onLiveFaceCaptured,
+                                      ),
+                                    if (_error != null) ...[
+                                      const SizedBox(height: 10),
+                                      Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12)),
+                                    ],
+                                    const SizedBox(height: 6),
+                                    Center(
+                                      child: TextButton.icon(
+                                        onPressed: _loading
+                                            ? null
+                                            : () => setState(() {
+                                                  _step = 0;
+                                                  _error = null;
+                                                }),
+                                        icon: const Icon(Icons.arrow_back, size: 16),
+                                        label: const Text('Alterar NUIT'),
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -469,29 +523,32 @@ class _BankEntryPageState extends State<BankEntryPage> {
 }
 
 class _StepPill extends StatelessWidget {
-  const _StepPill({required this.label, required this.active});
+  const _StepPill({required this.label, required this.active, required this.completed});
 
   final String label;
   final bool active;
+  final bool completed;
 
   @override
   Widget build(BuildContext context) {
+    final bg = completed
+        ? const Color(0xFFECFDF5)
+        : (active ? AppTheme.orangeSoft : const Color(0xFFF1F5F9));
+    final fg = completed
+        ? const Color(0xFF059669)
+        : (active ? AppTheme.brandOrangeDark : const Color(0xFF64748B));
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 7),
         decoration: BoxDecoration(
-          color: active ? AppTheme.orangeSoft : const Color(0xFFF1F5F9),
+          color: bg,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: active ? AppTheme.brandOrange : Colors.transparent),
         ),
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: active ? AppTheme.brandOrangeDark : const Color(0xFF64748B),
-          ),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg),
         ),
       ),
     );
